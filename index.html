@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>红利低波估值看板</title>
-  <link rel="stylesheet" href="styles.css?v=20270101d" />
+  <link rel="stylesheet" href="styles.css?v=20270101e" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -15,7 +15,6 @@
   </div>
 
   <div class="container">
-    <!-- 首页 -->
     <div id="view-home">
       <header class="glass header">
         <div class="header-left">
@@ -28,7 +27,7 @@
       </header>
 
       <section class="intro glass">
-        <p>首页展示近期公开报道与常见数据源整理的<strong>截面估值</strong>（PE / PB / 股息率）。标普中国A股大盘红利低波50 无官方估值序列，用南方 <strong>515450</strong> ETF 价格与公开近似值代理。点任意卡片进入该指数详情与示意曲线。</p>
+        <p>首页为公开报道整理的<strong>截面估值</strong>。曲线为<strong>示意</strong>（非官方日频历史）。标普大盘红利低波50 用 515450 代理。详情图叠加<strong>归一化价格</strong>折线（非真实 K 线）。</p>
       </section>
 
       <section class="grid" id="index-grid"></section>
@@ -36,15 +35,14 @@
       <section class="info glass">
         <h3>数据说明</h3>
         <ul>
-          <li>中证系（H30269、930955 等）：估值来自公开报道 / 理杏仁 / ETF.run 等截面快照，历史序列在免费端不完整。</li>
-          <li>标普中国A股大盘红利低波50：无公开日频 PE/PB/股息率，详情页以 515450 净值走势代理价格，估值标注为近似。</li>
-          <li>曲线为示意合成，正式使用请替换为 Wind / 中证 / 标普或自建管道。</li>
+          <li>PE / PB / 股息率：截面快照，不是实时盘中价。</li>
+          <li>历史分位与曲线：示意合成，正式使用请接 Wind / 中证 / 标普。</li>
+          <li>价格线：归一化示意走势，不是交易所 OHLC K 线。</li>
         </ul>
-        <p class="update-time">快照参考窗口：约 2026-10 ~ 2026-12 · 页面版本 2027-01-01d</p>
+        <p class="update-time">页面版本 2027-01-01e</p>
       </section>
     </div>
 
-    <!-- 详情页 -->
     <div id="view-detail" class="hidden">
       <header class="glass header detail-header">
         <button type="button" class="back-btn" id="btn-back">← 返回总览</button>
@@ -69,8 +67,8 @@
       <section class="charts">
         <div class="card glass chart-card">
           <div class="chart-header">
-            <h2>估值 / 价格走势 <span id="chart-period-label" class="period-label">· 5年</span></h2>
-            <p class="chart-note" id="chart-note">示意序列 · 切换周期会更新</p>
+            <h2>估值 + 价格 <span id="chart-period-label" class="period-label">· 5年</span></h2>
+            <p class="chart-note" id="chart-note">示意 · 含归一化价格线</p>
           </div>
           <div class="chart-wrap">
             <canvas id="detailChart"></canvas>
@@ -86,6 +84,6 @@
     </footer>
   </div>
 
-  <script src="app.js?v=20270101d"></script>
+  <script src="app.js?v=20270101e"></script>
 </body>
 </html>
