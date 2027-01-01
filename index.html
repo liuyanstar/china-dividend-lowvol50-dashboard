@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>标普中国A股大盘红利低波50 · 估值看板</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20270101c" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -67,8 +67,8 @@
     <section class="charts">
       <div class="card glass chart-card">
         <div class="chart-header">
-          <h2>估值走势</h2>
-          <p class="chart-note">演示数据 · 真实历史序列需接专业数据源</p>
+          <h2>估值走势 <span id="chart-period-label" class="period-label">· 5年</span></h2>
+          <p class="chart-note">演示数据 · 切换周期会更新曲线</p>
         </div>
         <div class="chart-wrap">
           <canvas id="valuationChart"></canvas>
@@ -84,7 +84,7 @@
         <li>历史分位与走势为示意，正式使用请替换为 Wind / 中证 / 标普官方或自建数据管道</li>
         <li>毛玻璃风格参考 iOS / 现代玻璃拟态设计，纯前端，可部署到 GitHub Pages</li>
       </ul>
-      <p class="update-time">数据快照时间（演示）：2026-12 中下旬 · 页面最后更新：2027-01-01</p>
+      <p class="update-time">数据快照时间（演示）：2026-12 中下旬 · 页面版本：2027-01-01c</p>
     </section>
 
     <footer class="footer">
@@ -92,6 +92,6 @@
     </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20270101c"></script>
 </body>
 </html>
