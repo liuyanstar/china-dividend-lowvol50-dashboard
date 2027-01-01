@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>红利低波估值看板</title>
-  <link rel="stylesheet" href="styles.css?v=20270101e" />
+  <link rel="stylesheet" href="styles.css?v=20270101f" />
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@0.2.1/dist/chartjs-chart-financial.min.js"></script>
 </head>
 <body>
   <div class="bg-blobs">
@@ -19,7 +22,7 @@
       <header class="glass header">
         <div class="header-left">
           <h1>红利低波估值看板</h1>
-          <p class="subtitle">10 只主流红利 / 红利低波指数 · 截面估值对比 · 点击进入详情</p>
+          <p class="subtitle">10 只主流红利 / 红利低波指数 · 点击进入详情</p>
         </div>
         <div class="header-right">
           <span class="badge glass-inner">演示数据 · 非投资建议</span>
@@ -27,7 +30,7 @@
       </header>
 
       <section class="intro glass">
-        <p>首页为公开报道整理的<strong>截面估值</strong>。曲线为<strong>示意</strong>（非官方日频历史）。标普大盘红利低波50 用 515450 代理。详情图叠加<strong>归一化价格</strong>折线（非真实 K 线）。</p>
+        <p>首页为公开截面估值。详情页上图为<strong>示意日 K</strong>（开高低收），下图为估值线。K 线不是同花顺实盘数据。</p>
       </section>
 
       <section class="grid" id="index-grid"></section>
@@ -35,11 +38,11 @@
       <section class="info glass">
         <h3>数据说明</h3>
         <ul>
-          <li>PE / PB / 股息率：截面快照，不是实时盘中价。</li>
-          <li>历史分位与曲线：示意合成，正式使用请接 Wind / 中证 / 标普。</li>
-          <li>价格线：归一化示意走势，不是交易所 OHLC K 线。</li>
+          <li>PE / PB / 股息率：截面快照。</li>
+          <li>K 线：示意 OHLC，标普相关锚定 515450 附近价位量级。</li>
+          <li>正式使用请接专业行情与估值源。</li>
         </ul>
-        <p class="update-time">页面版本 2027-01-01e</p>
+        <p class="update-time">页面版本 2027-01-01f</p>
       </section>
     </div>
 
@@ -67,8 +70,18 @@
       <section class="charts">
         <div class="card glass chart-card">
           <div class="chart-header">
-            <h2>估值 + 价格 <span id="chart-period-label" class="period-label">· 5年</span></h2>
-            <p class="chart-note" id="chart-note">示意 · 含归一化价格线</p>
+            <h2>价格日 K <span id="k-period-label" class="period-label">· 5年</span></h2>
+            <p class="chart-note">示意蜡烛图 · 非同花顺实盘</p>
+          </div>
+          <div class="chart-wrap chart-wrap-k">
+            <canvas id="kChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card glass chart-card" style="margin-top:14px">
+          <div class="chart-header">
+            <h2>估值走势 <span id="chart-period-label" class="period-label">· 5年</span></h2>
+            <p class="chart-note" id="chart-note">示意 PE / PB / 股息率</p>
           </div>
           <div class="chart-wrap">
             <canvas id="detailChart"></canvas>
@@ -84,6 +97,6 @@
     </footer>
   </div>
 
-  <script src="app.js?v=20270101e"></script>
+  <script src="app.js?v=20270101f"></script>
 </body>
 </html>
