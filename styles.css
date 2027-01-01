@@ -218,7 +218,7 @@ body {
 }
 
 .chart-card {
-  padding: 20px 22px 12px;
+  padding: 20px 22px 16px;
 }
 
 .chart-header {
@@ -237,6 +237,24 @@ body {
 .chart-note {
   font-size: 0.75rem;
   color: var(--text-secondary);
+}
+
+/* 固定图表高度，避免被拉得过高 */
+.chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 260px;
+}
+
+.chart-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 600px) {
+  .chart-wrap {
+    height: 220px;
+  }
 }
 
 .info {
