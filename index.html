@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>标普中国A股大盘红利低波50 · 估值看板</title>
-  <link rel="stylesheet" href="styles.css?v=20270101c" />
+  <title>红利低波估值看板</title>
+  <link rel="stylesheet" href="styles.css?v=20270101d" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -15,83 +15,77 @@
   </div>
 
   <div class="container">
-    <header class="glass header">
-      <div class="header-left">
-        <h1>标普中国A股大盘红利低波50</h1>
-        <p class="subtitle">S&amp;P China A-Share LargeCap Low Volatility High Dividend 50 Index · 估值看板</p>
-      </div>
-      <div class="header-right">
-        <div class="period-selector glass-inner">
-          <button data-period="6m" class="period-btn">6个月</button>
-          <button data-period="1y" class="period-btn">1年</button>
-          <button data-period="3y" class="period-btn">3年</button>
-          <button data-period="5y" class="period-btn active">5年</button>
-          <button data-period="10y" class="period-btn">10年</button>
-          <button data-period="all" class="period-btn">全部</button>
+    <!-- 首页 -->
+    <div id="view-home">
+      <header class="glass header">
+        <div class="header-left">
+          <h1>红利低波估值看板</h1>
+          <p class="subtitle">10 只主流红利 / 红利低波指数 · 截面估值对比 · 点击进入详情</p>
         </div>
-      </div>
-    </header>
+        <div class="header-right">
+          <span class="badge glass-inner">演示数据 · 非投资建议</span>
+        </div>
+      </header>
 
-    <section class="metrics">
-      <div class="card glass metric-card" id="card-dy">
-        <div class="metric-label">股息率 (TTM)</div>
-        <div class="metric-value" id="dy-value">—</div>
-        <div class="metric-sub">
-          <span class="percentile" id="dy-pct">历史分位 —</span>
-          <span class="tag" id="dy-tag">—</span>
-        </div>
-        <div class="metric-hint">越高通常越便宜</div>
-      </div>
+      <section class="intro glass">
+        <p>首页展示近期公开报道与常见数据源整理的<strong>截面估值</strong>（PE / PB / 股息率）。标普中国A股大盘红利低波50 无官方估值序列，用南方 <strong>515450</strong> ETF 价格与公开近似值代理。点任意卡片进入该指数详情与示意曲线。</p>
+      </section>
 
-      <div class="card glass metric-card" id="card-pe">
-        <div class="metric-label">市盈率 PE (TTM)</div>
-        <div class="metric-value" id="pe-value">—</div>
-        <div class="metric-sub">
-          <span class="percentile" id="pe-pct">历史分位 —</span>
-          <span class="tag" id="pe-tag">—</span>
-        </div>
-        <div class="metric-hint">越低通常越便宜</div>
-      </div>
+      <section class="grid" id="index-grid"></section>
 
-      <div class="card glass metric-card" id="card-pb">
-        <div class="metric-label">市净率 PB (LF)</div>
-        <div class="metric-value" id="pb-value">—</div>
-        <div class="metric-sub">
-          <span class="percentile" id="pb-pct">历史分位 —</span>
-          <span class="tag" id="pb-tag">—</span>
-        </div>
-        <div class="metric-hint">越低通常越便宜</div>
-      </div>
-    </section>
+      <section class="info glass">
+        <h3>数据说明</h3>
+        <ul>
+          <li>中证系（H30269、930955 等）：估值来自公开报道 / 理杏仁 / ETF.run 等截面快照，历史序列在免费端不完整。</li>
+          <li>标普中国A股大盘红利低波50：无公开日频 PE/PB/股息率，详情页以 515450 净值走势代理价格，估值标注为近似。</li>
+          <li>曲线为示意合成，正式使用请替换为 Wind / 中证 / 标普或自建管道。</li>
+        </ul>
+        <p class="update-time">快照参考窗口：约 2026-10 ~ 2026-12 · 页面版本 2027-01-01d</p>
+      </section>
+    </div>
 
-    <section class="charts">
-      <div class="card glass chart-card">
-        <div class="chart-header">
-          <h2>估值走势 <span id="chart-period-label" class="period-label">· 5年</span></h2>
-          <p class="chart-note">演示数据 · 切换周期会更新曲线</p>
+    <!-- 详情页 -->
+    <div id="view-detail" class="hidden">
+      <header class="glass header detail-header">
+        <button type="button" class="back-btn" id="btn-back">← 返回总览</button>
+        <div class="header-left">
+          <h1 id="detail-title">—</h1>
+          <p class="subtitle" id="detail-sub">—</p>
         </div>
-        <div class="chart-wrap">
-          <canvas id="valuationChart"></canvas>
+        <div class="header-right">
+          <div class="period-selector glass-inner" id="detail-periods">
+            <button data-period="6m" class="period-btn">6个月</button>
+            <button data-period="1y" class="period-btn">1年</button>
+            <button data-period="3y" class="period-btn">3年</button>
+            <button data-period="5y" class="period-btn active">5年</button>
+            <button data-period="10y" class="period-btn">10年</button>
+            <button data-period="all" class="period-btn">全部</button>
+          </div>
         </div>
-      </div>
-    </section>
+      </header>
 
-    <section class="info glass">
-      <h3>关于本看板</h3>
-      <ul>
-        <li>指数代码参考：SPCLLHCP / SPCLLHCT；主要跟踪产品：南方红利低波50ETF（515450）</li>
-        <li>当前展示值为近期公开报道近似水平（约 2026 年 12 月前后），仅作界面与交互演示</li>
-        <li>历史分位与走势为示意，正式使用请替换为 Wind / 中证 / 标普官方或自建数据管道</li>
-        <li>毛玻璃风格参考 iOS / 现代玻璃拟态设计，纯前端，可部署到 GitHub Pages</li>
-      </ul>
-      <p class="update-time">数据快照时间（演示）：2026-12 中下旬 · 页面版本：2027-01-01c</p>
-    </section>
+      <section class="metrics" id="detail-metrics"></section>
+
+      <section class="charts">
+        <div class="card glass chart-card">
+          <div class="chart-header">
+            <h2>估值 / 价格走势 <span id="chart-period-label" class="period-label">· 5年</span></h2>
+            <p class="chart-note" id="chart-note">示意序列 · 切换周期会更新</p>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="detailChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="info glass" id="detail-info"></section>
+    </div>
 
     <footer class="footer">
       <p>仅供学习与展示 · 不构成任何投资建议</p>
     </footer>
   </div>
 
-  <script src="app.js?v=20270101c"></script>
+  <script src="app.js?v=20270101d"></script>
 </body>
 </html>

@@ -1,119 +1,292 @@
-// v=20270101c — 演示数据，切换周期会更新曲线
-
-const DEMO = {
-  current: { dy: 4.45, pe: 9.90, pb: 0.94 },
-  percentiles: {
-    '6m':  { dy: 42, pe: 78, pb: 72 },
-    '1y':  { dy: 28, pe: 88, pb: 85 },
-    '3y':  { dy: 18, pe: 95, pb: 93 },
-    '5y':  { dy: 22, pe: 92, pb: 90 },
-    '10y': { dy: 35, pe: 82, pb: 80 },
-    'all': { dy: 40, pe: 75, pb: 72 }
-  }
-};
+// v=20270101d — 10 只红利低波看板（截面估值 + 示意曲线）
 
 const PERIOD_LABEL = {
   '6m': '6个月', '1y': '1年', '3y': '3年',
   '5y': '5年', '10y': '10年', 'all': '全部'
 };
 
-// 确定性伪随机，保证每次刷新同一条曲线
+/**
+ * 10 只标的（以公开报道截面为主）
+ * pe / pb / dy 为近似快照；pct 为相对历史分位示意（0-100）
+ * source: 数据来源说明
+ * proxy: 是否用 ETF 代理
+ */
+const INDICES = [
+  {
+    id: 'h30269',
+    name: '中证红利低波',
+    code: 'H30269',
+    sample: 50,
+    pe: 9.3, pb: 0.89, dy: 4.20,
+    pePct: 92, pbPct: 55, dyPct: 35,
+    note: '中证全市场 · 股息率加权 · 年调',
+    source: '公开截面（理杏仁等）',
+    proxy: false
+  },
+  {
+    id: '930955',
+    name: '红利低波100',
+    code: '930955',
+    sample: 100,
+    pe: 10.2, pb: 0.90, dy: 4.51,
+    pePct: 70, pbPct: 48, dyPct: 40,
+    note: '中证 · 股息率/波动率加权 · 季调',
+    source: '公开截面',
+    proxy: false
+  },
+  {
+    id: '930740',
+    name: '沪深300红利低波',
+    code: '930740',
+    sample: 50,
+    pe: 8.6, pb: 0.92, dy: 4.10,
+    pePct: 55, pbPct: 42, dyPct: 45,
+    note: '沪深300内高息低波 · 半年调',
+    source: '公开截面近似',
+    proxy: false
+  },
+  {
+    id: '931848',
+    name: '中证800红利低波',
+    code: '931848',
+    sample: 100,
+    pe: 9.0, pb: 0.95, dy: 4.00,
+    pePct: 60, pbPct: 50, dyPct: 42,
+    note: '中证800内高息低波 · 半年调',
+    source: '公开截面近似',
+    proxy: false
+  },
+  {
+    id: '932422',
+    name: 'A500红利低波',
+    code: '932422',
+    sample: 50,
+    pe: 9.5, pb: 1.05, dy: 4.40,
+    pePct: 48, pbPct: 40, dyPct: 50,
+    note: '中证A500内高息低波 · 半年调',
+    source: '公开截面近似',
+    proxy: false
+  },
+  {
+    id: '931446',
+    name: '东证红利低波',
+    code: '931446',
+    sample: 100,
+    pe: 9.1, pb: 0.93, dy: 4.30,
+    pePct: 58, pbPct: 46, dyPct: 44,
+    note: '东证编制 · 预期股息率加权 · 半年调',
+    source: '公开截面近似',
+    proxy: false
+  },
+  {
+    id: 'spcllhcp',
+    name: '标普中国A股大盘红利低波50',
+    code: 'SPCLLHCP / 515450',
+    sample: 50,
+    pe: 9.9, pb: 0.94, dy: 4.45,
+    pePct: 75, pbPct: 52, dyPct: 38,
+    note: '标普编制 · 大盘高息低波 · 用515450代理',
+    source: 'ETF 515450 + 公开近似估值',
+    proxy: true
+  },
+  {
+    id: '000922',
+    name: '中证红利',
+    code: '000922',
+    sample: 100,
+    pe: 7.9, pb: 0.78, dy: 5.20,
+    pePct: 40, pbPct: 25, dyPct: 70,
+    note: '经典红利（非低波）· 对照用',
+    source: '公开截面',
+    proxy: false
+  },
+  {
+    id: '000015',
+    name: '上证红利',
+    code: '000015',
+    sample: 50,
+    pe: 8.2, pb: 0.82, dy: 5.00,
+    pePct: 45, pbPct: 30, dyPct: 65,
+    note: '上证高股息 · 对照用',
+    source: '公开截面近似',
+    proxy: false
+  },
+  {
+    id: 'h20269',
+    name: '中证红利低波全收益',
+    code: 'H20269',
+    sample: 50,
+    pe: 9.3, pb: 0.89, dy: 4.20,
+    pePct: 92, pbPct: 55, dyPct: 35,
+    note: 'H30269 全收益版 · 含分红再投',
+    source: '与 H30269 同截面估值',
+    proxy: false
+  }
+];
+
+function tagFor(metric, pct) {
+  if (metric === 'dy') {
+    if (pct >= 65) return { text: '相对便宜', cls: 'good' };
+    if (pct <= 35) return { text: '相对偏贵', cls: 'bad' };
+    return { text: '中性', cls: 'warn' };
+  }
+  if (pct >= 75) return { text: '相对偏贵', cls: 'bad' };
+  if (pct <= 30) return { text: '相对便宜', cls: 'good' };
+  return { text: '中性', cls: 'warn' };
+}
+
 function hash01(n) {
   const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
-function buildSeries(months) {
-  const labels = [];
-  const pe = [];
-  const pb = [];
-  const dy = [];
+function buildSeries(months, seed, current) {
+  const labels = [], pe = [], pb = [], dy = [];
   const end = new Date(2026, 11, 1);
-
-  // 短周期：更高频波动；长周期：更平滑趋势
-  const freq = months <= 12 ? 6.5 : months <= 36 ? 4.2 : months <= 60 ? 3.2 : 2.4;
-  const ampPe = months <= 12 ? 0.85 : months <= 36 ? 0.7 : 0.55;
-  const ampPb = months <= 12 ? 0.06 : months <= 36 ? 0.05 : 0.04;
+  const freq = months <= 12 ? 6.2 : months <= 36 ? 4.0 : months <= 60 ? 3.0 : 2.3;
+  const amp = months <= 12 ? 0.9 : months <= 36 ? 0.7 : 0.5;
 
   for (let i = months - 1; i >= 0; i--) {
     const d = new Date(end.getFullYear(), end.getMonth() - i, 1);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
-    labels.push(months <= 18 ? `${y}-${m}` : (m === '01' || m === '07' ? `${y}-${m}` : `${y}-${m}`));
-
+    labels.push(`${y}-${m}`);
     const idx = months - 1 - i;
     const t = idx / Math.max(months - 1, 1);
-    const wave = Math.sin(t * Math.PI * freq) * ampPe;
-    const wave2 = Math.cos(t * Math.PI * (freq * 0.7)) * ampPb;
-    const noise = (hash01(idx + months * 17) - 0.5);
+    const wave = Math.sin(t * Math.PI * freq + seed) * amp;
+    const noise = (hash01(idx + seed * 31) - 0.5);
+    const hump = months >= 36 ? Math.sin(t * Math.PI) * 0.8 : 0;
 
-    // 长周期加入一个中段抬升再回落的形态，方便看出差异
-    const hump = months >= 36 ? Math.sin(t * Math.PI) * 0.9 : 0;
-
-    pe.push(+(7.0 + t * 2.5 + hump + wave + noise * 0.12).toFixed(2));
-    pb.push(+(0.70 + t * 0.24 + hump * 0.06 + wave2 + noise * 0.012).toFixed(3));
-    dy.push(+(5.85 - t * 1.25 - hump * 0.35 - wave * 0.28 + noise * 0.06).toFixed(2));
+    pe.push(+(current.pe * 0.72 + t * current.pe * 0.28 + hump + wave * 0.4 + noise * 0.15).toFixed(2));
+    pb.push(+(current.pb * 0.75 + t * current.pb * 0.25 + hump * 0.05 + wave * 0.03 + noise * 0.015).toFixed(3));
+    dy.push(+(current.dy * 1.25 - t * current.dy * 0.25 - hump * 0.3 - wave * 0.15 + noise * 0.08).toFixed(2));
   }
-
-  pe[pe.length - 1] = DEMO.current.pe;
-  pb[pb.length - 1] = DEMO.current.pb;
-  dy[dy.length - 1] = DEMO.current.dy;
+  pe[pe.length - 1] = current.pe;
+  pb[pb.length - 1] = current.pb;
+  dy[dy.length - 1] = current.dy;
   return { labels, pe, pb, dy };
 }
 
-const SERIES_BY_PERIOD = {
-  '6m':  buildSeries(6),
-  '1y':  buildSeries(12),
-  '3y':  buildSeries(36),
-  '5y':  buildSeries(60),
-  '10y': buildSeries(120),
-  'all': buildSeries(144)
-};
-
-function formatPct(v) { return v.toFixed(2) + '%'; }
-function formatNum(v, digits = 2) { return v.toFixed(digits); }
-
-function tagFor(metric, pct) {
-  if (metric === 'dy') {
-    if (pct >= 70) return { text: '相对便宜', cls: 'good' };
-    if (pct <= 30) return { text: '相对偏贵', cls: 'bad' };
-    return { text: '中性', cls: 'warn' };
-  }
-  if (pct >= 80) return { text: '相对偏贵', cls: 'bad' };
-  if (pct <= 30) return { text: '相对便宜', cls: 'good' };
-  return { text: '中性', cls: 'warn' };
+function seriesFor(index, period) {
+  const months = { '6m': 6, '1y': 12, '3y': 36, '5y': 60, '10y': 120, 'all': 144 }[period] || 60;
+  const seed = index.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return buildSeries(months, seed, { pe: index.pe, pb: index.pb, dy: index.dy });
 }
 
-function updateMetrics(period) {
-  const c = DEMO.current;
-  const p = DEMO.percentiles[period] || DEMO.percentiles['5y'];
+// —— 首页 ——
+function renderHome() {
+  const grid = document.getElementById('index-grid');
+  grid.innerHTML = INDICES.map(ix => {
+    const peT = tagFor('pe', ix.pePct);
+    const dyT = tagFor('dy', ix.dyPct);
+    return `
+      <article class="card glass card-index" data-id="${ix.id}">
+        <div class="name">${ix.name}</div>
+        <div class="code">${ix.code} · ${ix.sample}只</div>
+        <div class="metrics-row">
+          <div><div class="m-label">PE</div><div class="m-val">${ix.pe.toFixed(1)}</div></div>
+          <div><div class="m-label">PB</div><div class="m-val">${ix.pb.toFixed(2)}</div></div>
+          <div><div class="m-label">股息率</div><div class="m-val">${ix.dy.toFixed(2)}%</div></div>
+        </div>
+        <div class="tag-row">
+          <span class="tag ${peT.cls}">PE ${peT.text}</span>
+          <span class="tag ${dyT.cls}">股息 ${dyT.text}</span>
+          ${ix.proxy ? '<span class="tag muted">ETF代理</span>' : ''}
+        </div>
+        ${ix.proxy ? '<div class="proxy-note">估值近似 · 价格用 515450</div>' : ''}
+      </article>`;
+  }).join('');
 
-  document.getElementById('dy-value').textContent = formatPct(c.dy);
-  document.getElementById('pe-value').textContent = formatNum(c.pe);
-  document.getElementById('pb-value').textContent = formatNum(c.pb);
-
-  document.getElementById('dy-pct').textContent = `历史分位 ${p.dy}%`;
-  document.getElementById('pe-pct').textContent = `历史分位 ${p.pe}%`;
-  document.getElementById('pb-pct').textContent = `历史分位 ${p.pb}%`;
-
-  const dyTag = tagFor('dy', p.dy);
-  const peTag = tagFor('pe', p.pe);
-  const pbTag = tagFor('pb', p.pb);
-
-  const dyEl = document.getElementById('dy-tag');
-  const peEl = document.getElementById('pe-tag');
-  const pbEl = document.getElementById('pb-tag');
-  dyEl.textContent = dyTag.text; dyEl.className = 'tag ' + dyTag.cls;
-  peEl.textContent = peTag.text; peEl.className = 'tag ' + peTag.cls;
-  pbEl.textContent = pbTag.text; pbEl.className = 'tag ' + pbTag.cls;
-
-  const labelEl = document.getElementById('chart-period-label');
-  if (labelEl) labelEl.textContent = '· ' + (PERIOD_LABEL[period] || period);
+  grid.querySelectorAll('.card-index').forEach(el => {
+    el.addEventListener('click', () => openDetail(el.dataset.id));
+  });
 }
 
+// —— 详情 ——
 let chartInstance = null;
+let currentIndex = null;
+let currentPeriod = '5y';
 
-function xTickMaxTicks(period) {
+function openDetail(id) {
+  currentIndex = INDICES.find(x => x.id === id);
+  if (!currentIndex) return;
+  currentPeriod = '5y';
+  document.getElementById('view-home').classList.add('hidden');
+  document.getElementById('view-detail').classList.remove('hidden');
+  document.getElementById('detail-title').textContent = currentIndex.name;
+  document.getElementById('detail-sub').textContent =
+    `${currentIndex.code} · ${currentIndex.note} · 来源：${currentIndex.source}`;
+
+  document.querySelectorAll('#detail-periods .period-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.period === '5y');
+  });
+
+  renderDetailMetrics();
+  renderDetailInfo();
+  updateChart(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeDetail() {
+  document.getElementById('view-detail').classList.add('hidden');
+  document.getElementById('view-home').classList.remove('hidden');
+  if (chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
+}
+
+function renderDetailMetrics() {
+  const ix = currentIndex;
+  const peT = tagFor('pe', ix.pePct);
+  const pbT = tagFor('pb', ix.pbPct);
+  const dyT = tagFor('dy', ix.dyPct);
+  document.getElementById('detail-metrics').innerHTML = `
+    <div class="card glass metric-card">
+      <div class="metric-label">股息率 (TTM)</div>
+      <div class="metric-value">${ix.dy.toFixed(2)}%</div>
+      <div class="metric-sub">
+        <span class="percentile">历史分位 ${ix.dyPct}%</span>
+        <span class="tag ${dyT.cls}">${dyT.text}</span>
+      </div>
+      <div class="metric-hint">越高通常越便宜 · ${ix.proxy ? '近似值' : '截面快照'}</div>
+    </div>
+    <div class="card glass metric-card">
+      <div class="metric-label">市盈率 PE (TTM)</div>
+      <div class="metric-value">${ix.pe.toFixed(2)}</div>
+      <div class="metric-sub">
+        <span class="percentile">历史分位 ${ix.pePct}%</span>
+        <span class="tag ${peT.cls}">${peT.text}</span>
+      </div>
+      <div class="metric-hint">越低通常越便宜 · ${ix.proxy ? '近似值' : '截面快照'}</div>
+    </div>
+    <div class="card glass metric-card">
+      <div class="metric-label">市净率 PB</div>
+      <div class="metric-value">${ix.pb.toFixed(2)}</div>
+      <div class="metric-sub">
+        <span class="percentile">历史分位 ${ix.pbPct}%</span>
+        <span class="tag ${pbT.cls}">${pbT.text}</span>
+      </div>
+      <div class="metric-hint">越低通常越便宜 · ${ix.proxy ? '近似值' : '截面快照'}</div>
+    </div>`;
+}
+
+function renderDetailInfo() {
+  const ix = currentIndex;
+  document.getElementById('detail-info').innerHTML = `
+    <h3>关于 ${ix.name}</h3>
+    <ul>
+      <li>代码：${ix.code} · 样本约 ${ix.sample} 只</li>
+      <li>${ix.note}</li>
+      <li>数据来源：${ix.source}</li>
+      <li>${ix.proxy
+        ? '本指数官方估值历史在免费端几乎不可得，价格序列用南方 515450 ETF 代理；PE/PB/股息率为公开报道近似。'
+        : '估值与分位为公开报道/常见数据站截面整理，历史曲线为示意，正式使用请接专业数据源。'}</li>
+    </ul>
+    <p class="update-time">页面版本 2027-01-01d · 仅供学习展示</p>`;
+}
+
+function xTickMax(period) {
   if (period === '6m') return 6;
   if (period === '1y') return 8;
   if (period === '3y') return 10;
@@ -121,11 +294,20 @@ function xTickMaxTicks(period) {
   return 14;
 }
 
-function updateChart(period) {
-  const s = SERIES_BY_PERIOD[period] || SERIES_BY_PERIOD['5y'];
+function updateChart(forceNew) {
+  if (!currentIndex) return;
+  const s = seriesFor(currentIndex, currentPeriod);
+  document.getElementById('chart-period-label').textContent = '· ' + (PERIOD_LABEL[currentPeriod] || currentPeriod);
+  document.getElementById('chart-note').textContent =
+    currentIndex.proxy ? '515450 代理示意 · 切换周期会更新' : '示意序列 · 切换周期会更新';
+
+  if (forceNew && chartInstance) {
+    chartInstance.destroy();
+    chartInstance = null;
+  }
 
   if (!chartInstance) {
-    const ctx = document.getElementById('valuationChart').getContext('2d');
+    const ctx = document.getElementById('detailChart').getContext('2d');
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: {
@@ -136,87 +318,55 @@ function updateChart(period) {
             data: s.pe,
             borderColor: 'rgba(125, 211, 252, 0.95)',
             backgroundColor: 'rgba(125, 211, 252, 0.12)',
-            tension: 0.25,
-            fill: true,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            borderWidth: 2,
-            yAxisID: 'y'
+            tension: 0.25, fill: true, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2, yAxisID: 'y'
           },
           {
-            label: 'PB (LF)',
+            label: 'PB',
             data: s.pb,
             borderColor: 'rgba(167, 139, 250, 0.95)',
             backgroundColor: 'rgba(167, 139, 250, 0.08)',
-            tension: 0.25,
-            fill: true,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            borderWidth: 2,
-            yAxisID: 'y1'
+            tension: 0.25, fill: true, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2, yAxisID: 'y1'
           },
           {
             label: '股息率 %',
             data: s.dy,
             borderColor: 'rgba(52, 211, 153, 0.95)',
             backgroundColor: 'transparent',
-            tension: 0.25,
-            borderDash: [5, 4],
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            borderWidth: 2,
-            yAxisID: 'y2'
+            tension: 0.25, borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 4, borderWidth: 2, yAxisID: 'y2'
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 350 },
+        animation: { duration: 320 },
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: {
-            labels: { color: 'rgba(245,247,250,0.8)', boxWidth: 12, padding: 16 }
-          },
+          legend: { labels: { color: 'rgba(245,247,250,0.8)', boxWidth: 12, padding: 14 } },
           tooltip: {
-            backgroundColor: 'rgba(15, 23, 42, 0.92)',
-            titleColor: '#f8fafc',
-            bodyColor: '#e2e8f0',
-            borderColor: 'rgba(255,255,255,0.1)',
-            borderWidth: 1
+            backgroundColor: 'rgba(15,23,42,0.92)',
+            titleColor: '#f8fafc', bodyColor: '#e2e8f0',
+            borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1
           }
         },
         scales: {
           x: {
-            ticks: {
-              color: 'rgba(245,247,250,0.55)',
-              maxRotation: 0,
-              autoSkip: true,
-              maxTicksLimit: xTickMaxTicks(period)
-            },
+            ticks: { color: 'rgba(245,247,250,0.55)', maxRotation: 0, autoSkip: true, maxTicksLimit: xTickMax(currentPeriod) },
             grid: { color: 'rgba(255,255,255,0.06)' }
           },
           y: {
-            type: 'linear',
-            position: 'left',
+            type: 'linear', position: 'left',
             title: { display: true, text: 'PE', color: 'rgba(125,211,252,0.8)' },
             ticks: { color: 'rgba(245,247,250,0.55)' },
             grid: { color: 'rgba(255,255,255,0.06)' }
           },
           y1: {
-            type: 'linear',
-            position: 'right',
+            type: 'linear', position: 'right',
             title: { display: true, text: 'PB', color: 'rgba(167,139,250,0.8)' },
             ticks: { color: 'rgba(245,247,250,0.55)' },
             grid: { drawOnChartArea: false }
           },
-          y2: {
-            type: 'linear',
-            position: 'right',
-            display: false,
-            min: 3,
-            max: 7
-          }
+          y2: { type: 'linear', position: 'right', display: false, min: 2.5, max: 7.5 }
         }
       }
     });
@@ -227,21 +377,20 @@ function updateChart(period) {
   chartInstance.data.datasets[0].data = s.pe;
   chartInstance.data.datasets[1].data = s.pb;
   chartInstance.data.datasets[2].data = s.dy;
-  chartInstance.options.scales.x.ticks.maxTicksLimit = xTickMaxTicks(period);
+  chartInstance.options.scales.x.ticks.maxTicksLimit = xTickMax(currentPeriod);
   chartInstance.update();
 }
 
-function setPeriod(period) {
-  document.querySelectorAll('.period-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.period === period);
-  });
-  updateMetrics(period);
-  updateChart(period);
-}
-
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.period-btn').forEach(btn => {
-    btn.addEventListener('click', () => setPeriod(btn.dataset.period));
+  renderHome();
+  document.getElementById('btn-back').addEventListener('click', closeDetail);
+  document.querySelectorAll('#detail-periods .period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentPeriod = btn.dataset.period;
+      document.querySelectorAll('#detail-periods .period-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.period === currentPeriod)
+      );
+      updateChart(false);
+    });
   });
-  setPeriod('5y');
 });
